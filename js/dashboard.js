@@ -43,7 +43,7 @@ function renderStatusCards(drains) {
   const drainList=$('#drainTabList');if(drainList)drainList.innerHTML=drains.map(d=>`<button type="button" class="drain-console-row" data-console-drain-id="${escapeHtml(d.id)}"><span class="status-light" data-state="${escapeHtml(d.status==='high_risk'?'critical':d.status)}"></span><span><strong>${escapeHtml(d.drain_code)} · ${escapeHtml(stateNames[d.status]||'Unknown')}</strong><small>${escapeHtml(d.location||'Location unavailable')}</small></span><em>Water ${reading(d.water_level)}%<br>Flow ${reading(d.flow_rate)}%</em></button>`).join('')||'<p class="text-secondary small">No drain readings available.</p>';
   const heroTotal=$('#drainTotalHero'); if(heroTotal)heroTotal.textContent=drains.length;
   const critical=drains.filter(d=>d.status==='critical').length, high=drains.some(d=>['critical','high_risk'].includes(d.status)), abnormal=drains.some(d=>d.status==='warning');
-
+  
   $('#footerDataStatus').textContent=liveData?'Live Supabase data':'Sample data'; $('#demoNotice').classList.toggle('d-none',liveData);
   let risk='LOW',desc='No critical conditions reported.',width='18%',color='#4eaa6a';
   const heavyRain=currentRainfall>=(thresholds?.weatherHeavyRainMm??5);
