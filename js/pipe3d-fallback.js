@@ -30,7 +30,7 @@
     if (reset || next === '2d') viewer.style.setProperty('--tilt-y', '0deg');
     viewer.style.setProperty('--tilt-z', next === '2d' ? '0deg' : '-7deg');
     setButtons(next);
-    if (hint) hint.innerHTML = next === '3d' ? '<i class="bi bi-arrows-move"></i> Drag to rotate' : '<i class="bi bi-arrows-move"></i> 2D schematic';
+    if (hint) hint.innerHTML = next === '3d' ? '<i class="bi bi-arrows-move"></i> Drag to rotate' : '<i class="bi bi-arrows-move"></i> Drag to pan';
   }
   buttons.forEach(button => button.addEventListener('click', () => setMode(button.dataset.pipeView, true)));
   resetButton?.addEventListener('click', () => setMode('3d', true));
@@ -85,5 +85,5 @@
     if(window.flowguardDashboardReady||!['Enter',' '].includes(event.key))return;
     const marker=event.target.closest('[data-drain-id]');if(marker){event.preventDefault();marker.dispatchEvent(new MouseEvent('click',{bubbles:true}));}
   });
-  setMode('2d', true);
+  setMode('3d', true);
 })();

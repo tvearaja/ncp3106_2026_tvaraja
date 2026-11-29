@@ -10,12 +10,28 @@ create table if not exists public.profiles (
   created_at timestamptz not null default now()
 );
 
+-- FlowGuard's deployed network currently contains two real pipes.
+create table if not exists public.pipes (
+  id uuid primary key default gen_random_uuid(),
+  pipe_code text not null unique check (pipe_code in ('PIPE-A','PIPE-B','PIPE-MAIN')),
+  name text not null,
+  description text,
+  created_at timestamptz not null default now()
+);
+
+insert into public.pipes(pipe_code,name,description) values
+  ('PIPE-A','Pipe A','FlowGuard monitored drainage pipe A'),
+  ('PIPE-B','Pipe B','FlowGuard monitored drainage pipe B'),
+  ('PIPE-MAIN','Main pipe','Right-hand main pipe after the Pipe A and Pipe B junction (flow sensor)')
+on conflict(pipe_code) do nothing;
+
 create table if not exists public.drains (
   id uuid primary key default gen_random_uuid(),
   drain_code text not null unique,
   location text not null,
   latitude double precision not null check (latitude between -90 and 90),
   longitude double precision not null check (longitude between -180 and 180),
+  pipe_id uuid not null references public.pipes(id) on delete restrict,
   water_level numeric(6,2), -- normalized percentage, 0–100
   flow_rate numeric(6,2), -- normalized percentage, 0–100; lower means reduced flow
   debris_status text not null default 'unknown' check (debris_status in ('clear','detected','unknown')),
@@ -64,6 +80,7 @@ create table if not exists public.system_settings (
 );
 
 create index if not exists sensor_readings_drain_time_idx on public.sensor_readings(drain_id, recorded_at desc);
+create index if not exists drains_pipe_idx on public.drains(pipe_id);
 create index if not exists alerts_status_created_idx on public.alerts(status, created_at desc);
 create index if not exists maintenance_drain_time_idx on public.maintenance(drain_id, created_at desc);
 
@@ -95,6 +112,7 @@ grant execute on function public.flowguard_is_admin() to authenticated;
 grant execute on function public.flowguard_is_approved_staff() to authenticated;
 
 alter table public.profiles enable row level security;
+alter table public.pipes enable row level security;
 alter table public.drains enable row level security;
 alter table public.sensor_readings enable row level security;
 alter table public.alerts enable row level security;
@@ -107,6 +125,11 @@ using (id = (select auth.uid()) or public.flowguard_is_admin());
 drop policy if exists "profiles admin update" on public.profiles;
 create policy "profiles admin update" on public.profiles for update to authenticated
 using (public.flowguard_is_admin()) with check (public.flowguard_is_admin());
+
+drop policy if exists "approved staff read pipes" on public.pipes;
+create policy "approved staff read pipes" on public.pipes for select to authenticated using (public.flowguard_is_approved_staff());
+drop policy if exists "admin manage pipes" on public.pipes;
+create policy "admin manage pipes" on public.pipes for all to authenticated using (public.flowguard_is_admin()) with check (public.flowguard_is_admin());
 
 drop policy if exists "approved staff read drains" on public.drains;
 create policy "approved staff read drains" on public.drains for select to authenticated using (public.flowguard_is_approved_staff());
@@ -140,11 +163,13 @@ create policy "public read thresholds and contacts" on public.system_settings fo
 
 -- This view intentionally excludes sensor history, private notes, staff and admin fields.
 create or replace view public.public_drain_status as
-  select id, drain_code, location, latitude, longitude, water_level, flow_rate, debris_status, last_reading
-  from public.drains;
+  select d.id, d.drain_code, d.location, d.latitude, d.longitude, d.water_level, d.flow_rate, d.debris_status, d.last_reading, p.pipe_code
+  from public.drains d left join public.pipes p on p.id = d.pipe_id;
 grant select on public.public_drain_status to anon, authenticated;
 grant usage on schema public to anon, authenticated;
 grant select on public.alerts, public.system_settings to anon;
+grant select on public.pipes to authenticated;
+grant update on public.pipes to authenticated;
 grant select, insert, delete on public.profiles, public.drains, public.sensor_readings, public.alerts, public.maintenance, public.system_settings to authenticated;
 grant update on public.profiles, public.drains, public.sensor_readings, public.maintenance, public.system_settings to authenticated;
 -- Staff alert actions are limited to acknowledgement/resolution fields at the SQL privilege layer.
@@ -154,16 +179,6 @@ insert into public.system_settings(setting_name,setting_value) values
  ('water_warning_threshold','60'),('water_critical_threshold','80'),('flow_warning_threshold','50'),('flow_critical_threshold','25'),('offline_minutes','30'),('weather_heavy_rain_threshold_mm','5'),
  ('affected_area_radius_m','500'),('emergency_police','911'),('emergency_medical','911'),('emergency_fire','911'),('emergency_barangay','')
 on conflict(setting_name) do nothing;
-
--- Optional clearly marked demo records. Delete rows with drain_code like 'DEMO-%' before production.
-insert into public.drains(drain_code,location,latitude,longitude,water_level,flow_rate,debris_status,status,last_reading)
-values
- ('DEMO-001','Riverside Road',14.5995,120.9842,32,76,'clear','normal',now()-interval '2 minutes'),
- ('DEMO-002','Market Street',14.6030,120.9900,67,54,'clear','warning',now()-interval '3 minutes'),
- ('DEMO-003','School Lane',14.5957,120.9780,28,81,'clear','normal',now()-interval '4 minutes'),
- ('DEMO-004','Main Street',14.6060,120.9775,88,18,'detected','critical',now()-interval '1 minute'),
- ('DEMO-005','Creekside Path',14.5925,120.9870,45,62,'clear','offline',now()-interval '65 minutes')
-on conflict(drain_code) do nothing;
 
 -- Bootstrap the first administrator only after creating and confirming its auth user:
 -- update public.profiles set role='admin',status='approved' where id='YOUR_AUTH_USER_UUID';

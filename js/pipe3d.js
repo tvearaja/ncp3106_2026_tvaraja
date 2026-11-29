@@ -18,15 +18,14 @@ function setHomeCamera(){
   const halfFov=Math.tan(THREE.MathUtils.degToRad(cameraFov/2));
   const elevation=THREE.MathUtils.degToRad(55);
   const projectedDepth=9.8*Math.sin(elevation)+1.4*Math.cos(elevation);
-  const distance=Math.max(15.5,19/(2*halfFov*aspect()),projectedDepth/(2*halfFov))*1.05;
+  const distance=Math.max(15.5,17/(2*halfFov*aspect()),projectedDepth/(2*halfFov))*1.05;
   camera3d.position.set(distance*.035,distance*Math.sin(elevation),distance*Math.cos(elevation));
   camera3d.lookAt(0,0,0);
 }
 setHomeCamera();
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
-// false = no inline pixel size; CSS keeps the canvas at 100% of the map even when it starts hidden (2D is the default view).
-renderer.setSize(host.clientWidth||900,host.clientHeight||460,false);
+renderer.setSize(host.clientWidth||900,host.clientHeight||460);
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -84,16 +83,15 @@ function addLabel(text,position){
   const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;const ctx=canvas.getContext('2d');
   ctx.fillStyle='rgba(255,255,255,.93)';ctx.strokeStyle='rgba(53,76,98,.24)';ctx.lineWidth=5;ctx.beginPath();ctx.roundRect(8,8,496,112,28);ctx.fill();ctx.stroke();
   ctx.font='700 46px Arial';ctx.fillStyle='#23496d';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,256,67);
-  // Larger pipe names so they are readable at the default camera distance (Typography: readability).
-  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false}));sprite.position.set(...position);sprite.scale.set(2.6,.65,1);sprite.renderOrder=5;model.add(sprite);
+  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false}));sprite.position.set(...position);sprite.scale.set(1.85,.46,1);sprite.renderOrder=5;model.add(sprite);
 }
 
 // Keep the full horizontal route continuous across the inlet, both junctions, and the outlet,
 // matching the supplied 2D plan. Pipe A/B share the left riser; Pipe C is the center riser.
-addPipe('Pipe D',[-8.1,0,0],[8.1,0,0],{openStart:true,openEnd:true,labelPosition:[4.95,.88,-1.15]});
+addPipe('Pipe D',[-8.1,0,0],[8.1,0,0],{openStart:true,openEnd:true,labelPosition:[4.7,.88,-.82]});
 addPipe('Pipe A',[-3.35,0,0],[-3.35,0,4.45],{openEnd:true,labelPosition:[-4.65,.88,2.2]});
 addPipe('Pipe B',[-3.35,0,-4.45],[-3.35,0,0],{openStart:true,labelPosition:[-4.65,.88,-2.25]});
-addPipe('Pipe C',[1.2,0,-4.45],[1.2,0,4.45],{openStart:true,openEnd:true,labelPosition:[2.75,.88,-3.65]});
+addPipe('Pipe C',[1.2,0,-4.45],[1.2,0,4.45],{openStart:true,openEnd:true,labelPosition:[2.55,.88,-2.2]});
 
 // Coupling sleeves show the joins at the two main crossings.
 function addCoupling(x,z){const sleeve=new THREE.Mesh(new THREE.CylinderGeometry(.7,.7,1.42,40,1,true),clampMat);sleeve.rotation.z=Math.PI/2;sleeve.position.set(x,.02,z);sleeve.castShadow=true;model.add(sleeve);}
@@ -105,23 +103,21 @@ const leafMat=new THREE.MeshStandardMaterial({color:'#6e7351',roughness:.95});
 for(const [x,y,z,sx,sy,sz,mat] of [[1.1,.54,.02,.29,.1,.14,debrisMat],[1.37,.55,.08,.24,.09,.13,leafMat],[.92,.52,-.13,.23,.08,.12,leafMat],[1.21,.57,-.18,.18,.07,.13,debrisMat]]){const bit=new THREE.Mesh(new THREE.DodecahedronGeometry(1,0),mat);bit.position.set(x,y,z);bit.scale.set(sx,sy,sz);bit.rotation.y=x;bit.castShadow=true;model.add(bit);}
 
 const statusColor={normal:'#2eae73',warning:'#e7b337',high_risk:'#e27b3b',critical:'#d94852',offline:'#8492a0'};
-// Same layout as the 2D map (dashboard.js markerPositions), spread so labels do not overlap.
-const markerPoints=[[-3.35,-2.27],[-3.35,1.87],[1.33,-2.27],[1.33,0],[3.74,0],[-5.76,0],[-1.08,0],[6.14,0],[-3.35,2.94],[1.33,2.54],[-3.35,-1.14],[1.33,-1.14],[-3.35,.94],[1.33,1.27],[-4.55,0],[4.94,0]];
+const markerPoints=[[-3.35,-2.03],[-3.35,1.93],[1.33,-2.03],[1.33,0],[4.27,0],[-6,0],[-1.07,0],[6,0],[-3.35,3],[1.33,2.73],[2.93,0],[5.33,0],[-3.35,-1.27],[1.33,-1.27],[1.33,1.27],[-3.35,1.13]];
 const drainLayer=new THREE.Group();model.add(drainLayer);const markersById=new Map(),raycastTargets=[];
 function sensorSprite(text,color){
   const canvas=document.createElement('canvas');canvas.width=320;canvas.height=96;const ctx=canvas.getContext('2d');
   ctx.fillStyle='rgba(20,39,57,.92)';ctx.beginPath();ctx.roundRect(5,5,310,86,24);ctx.fill();ctx.fillStyle=color;ctx.beginPath();ctx.arc(42,48,13,0,Math.PI*2);ctx.fill();ctx.font='700 35px Arial';ctx.fillStyle='#fff';ctx.textBaseline='middle';ctx.fillText(text,70,50);
-  // Drain name tags about 1.6x larger than before so they can be read and clicked (Typography, Fitts's Law).
-  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false}));sprite.scale.set(2,.6,1);sprite.renderOrder=8;return sprite;
+  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false}));sprite.scale.set(1.22,.36,1);sprite.renderOrder=8;return sprite;
 }
 function setDrains(drains=[]){
   for(const child of [...drainLayer.children]){drainLayer.remove(child);child.geometry?.dispose();if(child.material?.map)child.material.map.dispose();child.material?.dispose();}
   markersById.clear();raycastTargets.length=0;
   drains.forEach((drain,index)=>{
     const [x,z]=markerPoints[index%markerPoints.length],color=statusColor[drain.status]||statusColor.normal;
-    const ring=new THREE.Mesh(new THREE.TorusGeometry(.38,.045,8,32),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.24,roughness:.4}));ring.rotation.x=-Math.PI/2;ring.position.set(x,.76,z);drainLayer.add(ring);
-    const sphere=new THREE.Mesh(new THREE.SphereGeometry(.28,20,16),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.38,roughness:.34,metalness:.08}));sphere.position.set(x,.84,z);sphere.userData.drainId=String(drain.id);sphere.castShadow=true;drainLayer.add(sphere);raycastTargets.push(sphere);markersById.set(String(drain.id),sphere);
-    const badge=sensorSprite(drain.drain_code,color);badge.position.set(x+1.25,1.33,z-.15);drainLayer.add(badge);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(.3,.035,8,32),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.24,roughness:.4}));ring.rotation.x=-Math.PI/2;ring.position.set(x,.76,z);drainLayer.add(ring);
+    const sphere=new THREE.Mesh(new THREE.SphereGeometry(.21,20,16),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.38,roughness:.34,metalness:.08}));sphere.position.set(x,.84,z);sphere.userData.drainId=String(drain.id);sphere.castShadow=true;drainLayer.add(sphere);raycastTargets.push(sphere);markersById.set(String(drain.id),sphere);
+    const badge=sensorSprite(drain.drain_code,color);badge.position.set(x+.6,1.33,z-.15);drainLayer.add(badge);
   });
 }
 
@@ -154,6 +150,5 @@ function resize(){const width=host.clientWidth,height=host.clientHeight;if(!widt
 const resizeObserver=new ResizeObserver(resize);resizeObserver.observe(host);window.addEventListener('resize',resize);
 let frame=0;
 function animate(){frame=requestAnimationFrame(animate);if(view3d.style.display==='none')return;controls?.update();renderer.render(scene,camera3d);}
-// Open in the clearer 2D schematic first; 3D stays one click away (Hick's Law: start with the simplest view).
-setDrains(window.flowguardDrains||[]);recreateControls();setMode('2d');animate();
+setDrains(window.flowguardDrains||[]);recreateControls();setMode('3d');animate();
 window.flowguardPipe3D={ready:true,setMode,focusDrain,setDrains,scene,renderer,destroy(){cancelAnimationFrame(frame);controls?.dispose();resizeObserver.disconnect();renderer.dispose();}};
