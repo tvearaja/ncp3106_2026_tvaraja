@@ -180,5 +180,48 @@ insert into public.system_settings(setting_name,setting_value) values
  ('affected_area_radius_m','500'),('emergency_police','911'),('emergency_medical','911'),('emergency_fire','911'),('emergency_barangay','')
 on conflict(setting_name) do nothing;
 
+-- At most one row can have role = 'admin'.
+create unique index if not exists flowguard_single_admin
+  on public.profiles ((role)) where role = 'admin';
+
+-- Blocks changes to, or deletion of, the admin row (also for direct API calls).
+create or replace function public.flowguard_protect_admin()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if tg_op = 'DELETE' then
+    if old.role = 'admin' then
+      raise exception 'The administrator account cannot be deleted.';
+    end if;
+    return old;
+  end if;
+  if old.role = 'admin' and (new.role <> 'admin' or new.status <> 'approved') then
+    raise exception 'The administrator account cannot be demoted, rejected or disabled.';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists flowguard_protect_admin on public.profiles;
+create trigger flowguard_protect_admin
+  before update or delete on public.profiles
+  for each row execute function public.flowguard_protect_admin();
+
+-- Admin-only account deletion (also in supabase/delete_user.sql).
+create or replace function public.flowguard_delete_user(target_id uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.flowguard_is_admin() then
+    raise exception 'Administrator access required.';
+  end if;
+  if target_id = auth.uid() then
+    raise exception 'You cannot delete your own account.';
+  end if;
+  delete from auth.users where id = target_id;
+end;
+$$;
+
+revoke all on function public.flowguard_delete_user(uuid) from public;
+grant execute on function public.flowguard_delete_user(uuid) to authenticated;
+
 -- Bootstrap the first administrator only after creating and confirming its auth user:
 -- update public.profiles set role='admin',status='approved' where id='YOUR_AUTH_USER_UUID';
