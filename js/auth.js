@@ -14,7 +14,7 @@ if(form){
     try{
       const supabase=await getSupabase(),data=new FormData(form);
       if(form.dataset.auth==='register'){
-        const {data:result,error}=await supabase.auth.signUp({email:data.get('email'),password:data.get('password'),options:{data:{full_name:data.get('full_name'),contact_number:data.get('contact_number')}}});
+        const {data:result,error}=await supabase.auth.signUp({email:data.get('email'),password:data.get('password'),options:{emailRedirectTo:location.origin+'/confirm.html',data:{full_name:data.get('full_name'),contact_number:data.get('contact_number')}}});
         if(error)throw error;
         if(result.session)showMessage('Registration received. Your account is pending administrator approval. You can sign in after it is approved.','success');
         else showMessage('Check your email to confirm your address. Your account will remain pending until an administrator approves it.','success');
