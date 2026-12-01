@@ -40,7 +40,7 @@ function sensorInfo(slot){
 const sensors=()=>SLOTS.map(sensorInfo);
 const stateText=s=>s.status==='none'?(s.pipe?'NO DRAIN ASSIGNED':'PIPE NOT SET UP'):s.live?'LIVE':'OFFLINE';
 const valText=s=>s.live&&hasNum(s.value)?Math.round(clamp(s.value))+'%':'--';
-const kpi=(label,value,state,icon,id)=>`<div class="cc-kpi" data-state="${state}"><span class="cc-kpi-icon"><i class="bi bi-${icon}"></i></span><div><strong ${id?`id="${id}"`:''}>${value}</strong><small>${label}</small></div></div>`;
+const kpi=(label,value,state,icon,id,click)=>{const inner=`<span class="cc-kpi-icon"><i class="bi bi-${icon}"></i></span><div><strong ${id?`id="${id}"`:''}>${value}</strong><small>${label}</small></div>`;return click?`<button type="button" class="cc-kpi cc-kpi-click" id="ccPending" data-state="${state}" aria-label="View accounts waiting for approval">${inner}<i class="bi bi-chevron-right cc-kpi-go"></i></button>`:`<div class="cc-kpi" data-state="${state}">${inner}</div>`;};
 async function loadControl(){
   const [drains,pipes,thresholds,alerts,alertCount,pending]=await Promise.all([
     fetchDrains(),loadPipes(),loadThresholds(),
@@ -98,8 +98,29 @@ function drainsCard(){
 function alertsCard(x){
   return `<section class="card cc-card cc-fill-card"><div class="cc-head"><div><span class="eyebrow">ATTENTION</span><h2>Active alerts</h2></div><span class="badge text-bg-${x.alertCount?'danger':'secondary'}">${x.alertCount}</span></div><div class="cc-scroll cc-alerts">${x.alerts.length?x.alerts.map(a=>`<div class="cc-list-row"><i class="bi bi-${a.status==='active'?'exclamation-octagon-fill text-danger':'bell'}"></i><div><strong>${escape(a.drains?.drain_code||'Network')} · ${escape(a.alert_type)}</strong><small>${escape(a.message)}</small></div><button type="button" class="btn btn-sm btn-outline-primary" data-alert="${a.id}" data-next="${a.status==='active'?'acknowledged':'resolved'}">${a.status==='active'?'Ack':'Clear'}</button></div>`).join(''):'<div class="cc-empty-row"><i class="bi bi-check-circle"></i>No active alerts.</div>'}</div></section>`;
 }
+/* ---- Pending accounts: click the KPI to see who is waiting for approval ---- */
+async function openPending(){
+  if(!canAdmin())return;
+  document.getElementById('pendingModal')?.remove();
+  const box=document.createElement('div');box.id='pendingModal';box.className='fg-modal';
+  box.innerHTML=`<div class="fg-modal-card" role="dialog" aria-modal="true" aria-labelledby="pendingTitle"><div class="fg-modal-head"><div><span class="eyebrow">ACCOUNT REQUESTS</span><h2 id="pendingTitle">Waiting for approval</h2></div><button type="button" class="fg-modal-x" aria-label="Close"><i class="bi bi-x-lg"></i></button></div><div class="fg-modal-body" id="pendingBody"><p class="text-secondary mb-0">Loading...</p></div><div class="fg-modal-foot"><button type="button" class="btn btn-outline-primary btn-sm" id="pendingAll">Open Users page</button></div></div>`;
+  document.body.appendChild(box);
+  const close=()=>{box.remove();document.removeEventListener('keydown',esc);},esc=e=>{if(e.key==='Escape')close();};
+  document.addEventListener('keydown',esc);
+  box.onclick=e=>{if(e.target===box)close();};
+  box.querySelector('.fg-modal-x').onclick=close;
+  box.querySelector('#pendingAll').onclick=()=>{close();activeTab='users';editingDrainId=null;editingPipeId=null;render();};
+  const body=box.querySelector('#pendingBody');
+  const {data,error}=await sb.from('profiles').select('id,full_name,contact_number,created_at,status').eq('status','pending').order('created_at',{ascending:true});
+  if(error){body.innerHTML=`<p class="text-danger mb-0">${escape(error.message)}</p>`;return;}
+  const list=(data||[]).filter(p=>p.status==='pending');
+  const draw=()=>{body.innerHTML=list.length?list.map(p=>`<div class="fg-pending-row" data-row="${p.id}"><span class="fg-pending-av">${escape((p.full_name||'?').trim().charAt(0).toUpperCase())}</span><div class="fg-pending-info"><strong>${escape(p.full_name)}</strong><small>${escape(p.contact_number||'No contact number')} · requested ${new Date(p.created_at).toLocaleDateString()}</small></div><div class="fg-pending-act"><button type="button" class="btn btn-sm btn-success" data-pid="${p.id}" data-st="approved">Approve</button><button type="button" class="btn btn-sm btn-outline-danger" data-pid="${p.id}" data-st="rejected">Reject</button></div></div>`).join(''):'<div class="fg-pending-empty"><i class="bi bi-check2-circle"></i><span>No one is waiting. All requests are handled.</span></div>';
+    body.querySelectorAll('[data-pid]').forEach(b=>b.onclick=async()=>{b.disabled=true;const {error:err}=await sb.from('profiles').update({status:b.dataset.st}).eq('id',b.dataset.pid);if(err){notice(err.message,'danger');b.disabled=false;return;}const i=list.findIndex(p=>p.id===b.dataset.pid);if(i>-1)list.splice(i,1);notice(`Account ${b.dataset.st}.`);draw();const k=document.querySelector('#ccPending strong');if(k)k.textContent=list.length;});};
+  draw();
+}
 function bindControl(){
   const rf=$('#ccRefresh');if(rf)rf.onclick=()=>render();
+  const pk=$('#ccPending');if(pk)pk.onclick=openPending;
   document.querySelectorAll('[data-go]').forEach(b=>b.onclick=e=>{e.preventDefault();activeTab=b.dataset.go;editingDrainId=null;editingPipeId=null;render();});
   const pick=code=>{ctrl.selected=ctrl.selected===code?null:code;document.querySelectorAll('[data-slot]').forEach(x=>x.classList.toggle('is-selected',x.dataset.slot===ctrl.selected));};
   document.querySelectorAll('[data-slot]').forEach(m=>{m.onclick=()=>pick(m.dataset.slot);m.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(m.dataset.slot);}};});
@@ -117,7 +138,7 @@ async function updateAlertBadge(){try{const {count}=await sb.from('alerts').sele
 function afterRender(){if($('#ccWeather')||$('#ccTemp'))loadWeather();updateAlertBadge();document.body.classList.toggle('cc-fit',activeTab==='dashboard'||activeTab==='drain map');}
 async function renderControl(mode){
   const x=await loadControl(),S=sensors(),live=S.filter(s=>s.live).length,[b,a,m]=S;
-  const kpis=`<div class="cc-kpis">${kpi('Sensors live',`${live}/3`,live===3?'normal':live?'warning':'offline','broadcast')}${kpi('Pipe A · bottom left',valText(a),a.status,'moisture')}${kpi('Pipe B · top right',valText(b),b.status,'moisture')}${kpi('Main pipe flow',valText(m),m.status,'wind')}${kpi('Active alerts',x.alertCount,x.alertCount?'critical':'normal','bell')}${canAdmin()?kpi('Pending accounts',x.pending,x.pending?'warning':'info','person-plus'):''}${kpi('Weather','--','info','cloud-sun','ccTemp')}</div>`;
+  const kpis=`<div class="cc-kpis">${kpi('Sensors live',`${live}/3`,live===3?'normal':live?'warning':'offline','broadcast')}${kpi('Pipe A · bottom left',valText(a),a.status,'moisture')}${kpi('Pipe B · top right',valText(b),b.status,'moisture')}${kpi('Main pipe flow',valText(m),m.status,'wind')}${kpi('Active alerts',x.alertCount,x.alertCount?'critical':'normal','bell')}${canAdmin()?kpi('Pending accounts',x.pending,x.pending?'warning':'info','person-plus','',true):''}${kpi('Weather','--','info','cloud-sun','ccTemp')}</div>`;
   const side=`<div class="cc-side">${sensorCard()}${mode==='map'?drainsCard():alertsCard(x)}</div>`;
   return `<div class="cc-dash ${mode==='map'?'is-map':''}">${mode==='map'?'':kpis}<div class="cc-row">${mapCard()}${side}</div></div>`;
 }

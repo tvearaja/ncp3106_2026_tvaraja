@@ -258,3 +258,39 @@ td .btn+.btn,td form+.btn,td .btn+form{margin-left:6px}
 .side-pill i,.side-theme-btn i,.admin-side-foot a i{font-size:1.05rem;width:20px;text-align:center;opacity:.9}
 .side-actions,.admin-side-foot{gap:2px}
 .side-actions{padding:0 10px 8px}
+
+/* Admin/staff sidebar: scales with the window height so it never needs a scrollbar */
+@media(min-width:992px){
+  .admin-sidebar{padding:clamp(10px,2vh,20px) 14px clamp(8px,1.6vh,16px);gap:2px}
+  .admin-side-head::before{height:clamp(38px,6.2vh,60px);margin-bottom:clamp(2px,.8vh,8px)}
+  .admin-nav{overflow:hidden}
+  .admin-nav-label{padding:clamp(5px,1.3vh,14px) 14px 2px;font-size:clamp(.56rem,1.05vh,.66rem)}
+  .admin-nav-link{padding:clamp(3px,.85vh,10px) 14px;font-size:clamp(.72rem,1.55vh,.92rem);gap:clamp(9px,1.4vh,14px);margin:1px 0;line-height:1.2}
+  .admin-nav-icon{font-size:clamp(.88rem,1.85vh,1.08rem);width:clamp(20px,2.6vh,26px);flex-basis:clamp(20px,2.6vh,26px);height:auto}
+  .admin-side-foot{padding:0 2px}
+  .admin-side-foot a{padding:clamp(5px,1vh,10px) 14px;font-size:clamp(.72rem,1.5vh,.92rem)}
+}
+
+/* Pending accounts: clickable KPI + glass list */
+.cc-kpi-click{cursor:pointer;font:inherit;text-align:left;position:relative;transition:transform .2s,box-shadow .2s}
+.cc-kpi-click:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(19,40,95,.16)}
+.cc-kpi-go{margin-left:auto;font-size:.8rem;opacity:.55}
+.fg-modal{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;padding:16px;background:rgba(11,23,64,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.fg-modal-card{width:min(560px,100%);max-height:min(640px,88vh);display:flex;flex-direction:column;border-radius:20px;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.78);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);box-shadow:0 24px 60px rgba(11,23,64,.35),inset 0 1px 0 rgba(255,255,255,.7);color:#1c2b55}
+[data-bs-theme=dark] .fg-modal-card{background:rgba(22,30,62,.78);border-color:rgba(255,255,255,.14);color:#e8edff}
+.fg-modal-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:20px 22px 10px}
+.fg-modal-head h2{font-size:1.25rem;font-weight:700;margin:2px 0 0}
+.fg-modal-x{border:0;background:transparent;color:inherit;font-size:1.05rem;opacity:.6;cursor:pointer;padding:4px 8px;border-radius:8px}
+.fg-modal-x:hover{opacity:1;background:rgba(19,40,95,.08)}
+.fg-modal-body{padding:6px 14px;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.fg-pending-row{display:flex;align-items:center;gap:12px;padding:10px 10px;border-radius:14px;background:rgba(255,255,255,.55);border:1px solid rgba(19,40,95,.08)}
+[data-bs-theme=dark] .fg-pending-row{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.1)}
+.fg-pending-av{flex:0 0 38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;background:linear-gradient(135deg,#3a5bc7,#13285f)}
+.fg-pending-info{flex:1;min-width:0;display:flex;flex-direction:column}
+.fg-pending-info strong{font-size:.95rem}
+.fg-pending-info small{opacity:.7;font-size:.76rem}
+.fg-pending-act{display:flex;gap:6px;flex:0 0 auto}
+.fg-pending-empty{display:flex;align-items:center;gap:10px;padding:22px 10px;opacity:.8}
+.fg-pending-empty i{font-size:1.4rem;color:#2eae73}
+.fg-modal-foot{padding:12px 22px 18px;display:flex;justify-content:flex-end}
+@media(max-width:520px){.fg-pending-row{flex-wrap:wrap}.fg-pending-act{width:100%}.fg-pending-act .btn{flex:1}}
