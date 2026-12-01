@@ -109,17 +109,17 @@ const markerPoints=[[-3.35,-2.27],[-3.35,1.87],[1.33,-2.27],[1.33,0],[3.74,0],[-
 const drainLayer=new THREE.Group();model.add(drainLayer);const markersById=new Map(),raycastTargets=[];
 function sensorSprite(text,color){
   const canvas=document.createElement('canvas');canvas.width=320;canvas.height=96;const ctx=canvas.getContext('2d');
-  ctx.fillStyle='rgba(20,39,57,.92)';ctx.beginPath();ctx.roundRect(5,5,310,86,24);ctx.fill();ctx.fillStyle=color;ctx.beginPath();ctx.arc(42,48,13,0,Math.PI*2);ctx.fill();ctx.font='700 28px Arial';ctx.fillStyle='#fff';ctx.textBaseline='middle';ctx.fillText((window.flowguardStreet||String)(text).replace(/ Street$/,''),70,50);
+  ctx.fillStyle='rgba(20,39,57,.92)';ctx.beginPath();ctx.roundRect(5,5,310,86,24);ctx.fill();ctx.fillStyle=color;ctx.beginPath();ctx.arc(42,48,13,0,Math.PI*2);ctx.fill();ctx.font='700 28px Arial';ctx.fillStyle='#fff';ctx.textBaseline='middle';ctx.fillText((window.flowguardStreet||String)(text).replace(/ Street$/,'').replace('Mindanao Avenue (middle)','Mindanao (mid)'),70,50);
   // Drain name tags about 1.6x larger than before so they can be read and clicked (Typography, Fitts's Law).
   const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false}));sprite.scale.set(2,.6,1);sprite.renderOrder=8;return sprite;
 }
-const PIPE_ANCHORS={'PIPE-A':[-3.35,2.5,0,-.9],'PIPE-B':[1.2,-2.5,0,.9],'PIPE-MAIN':[4.6,0,-1.3,0],'A-01':[-3.35,2.5,0,-.9],'B-01':[1.2,-2.5,0,.9],'M-01':[4.6,0,-1.3,0]};
+const PIPE_ANCHORS={'PIPE-A':[-3.35,2.5,0,-.9],'PIPE-B':[1.2,-2.5,0,.9],'PIPE-MAIN':[4.6,0,-1.3,0],'PIPE-MID':[-1.1,0,0,0],'MID-01':[-1.1,0,0,0],'A-01':[-3.35,2.5,0,-.9],'B-01':[1.2,-2.5,0,.9],'M-01':[4.6,0,-1.3,0]};
 function setDrains(drains=[]){
   const slotCount={};
   for(const child of [...drainLayer.children]){drainLayer.remove(child);child.geometry?.dispose();if(child.material?.map)child.material.map.dispose();child.material?.dispose();}
   markersById.clear();raycastTargets.length=0;
   drains.forEach((drain,index)=>{
-    const code=String(drain.pipe_code||drain.drain_code||'').toUpperCase(),slot=PIPE_ANCHORS[code],nth=slotCount[code]=(slotCount[code]||0)+1;
+    const dc=String(drain.drain_code||'').toUpperCase(),pc=String(drain.pipe_code||'').toUpperCase(),code=PIPE_ANCHORS[dc]?dc:(pc||dc),slot=PIPE_ANCHORS[code],nth=slotCount[code]=(slotCount[code]||0)+1;
     const [x,z]=slot?[slot[0]+(slot[2]||0)*(nth-1),slot[1]+(slot[3]||0)*(nth-1)]:markerPoints[index%markerPoints.length],color=statusColor[drain.status]||statusColor.normal;
     const ring=new THREE.Mesh(new THREE.TorusGeometry(.38,.045,8,32),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.24,roughness:.4}));ring.rotation.x=-Math.PI/2;ring.position.set(x,.76,z);drainLayer.add(ring);
     const sphere=new THREE.Mesh(new THREE.SphereGeometry(.28,20,16),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.38,roughness:.34,metalness:.08}));sphere.position.set(x,.84,z);sphere.userData.drainId=String(drain.id);sphere.castShadow=true;drainLayer.add(sphere);raycastTargets.push(sphere);markersById.set(String(drain.id),sphere);

@@ -13,14 +13,15 @@ const TITLES={dashboard:'Control Center','drain map':'Drain Map','meet the team'
 function nav(){const groups=canAdmin()?NAV_ADMIN:NAV_STAFF;$('#portalTabs').innerHTML=groups.map(([label,items])=>`<div class="admin-nav-group"><span class="admin-nav-label">${label}</span>${items.map(([t,icon])=>`<button type="button" class="admin-nav-link ${activeTab.toLowerCase()===t.toLowerCase()?'active':''}" data-tab="${t}"><span class="admin-nav-icon"><i class="bi bi-${icon}"></i></span><span class="admin-nav-text">${t}</span>${t==='Alerts'?'<em class="nav-badge" hidden></em>':''}</button>`).join('')}</div>`).join('');$('#portalTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{activeTab=b.dataset.tab.toLowerCase();editingDrainId=null;editingPipeId=null;render();});}
 async function withCalculatedStatus(drains){const thresholds=await loadThresholds();return drains.map(d=>({...d,status:assessDrain(d,thresholds)}));}
 async function fetchDrains(){const {data,error}=await sb.from('drains').select('*').order('drain_code');if(error)throw error;return withCalculatedStatus(data||[]);}
-/* ===== Control center: one-screen live map with the 3 real sensors (Pipe A, Pipe B, Main pipe) ===== */
+/* ===== Control center: one-screen live map with the 4 real sensors (Pipe A, Pipe B, Main pipe flow + middle) ===== */
 const STATUS_LABEL={normal:'Normal',warning:'Warning',high_risk:'High risk',critical:'Critical',offline:'Offline',none:'Not set up'};
 const STATUS_ORDER=['critical','high_risk','warning','offline','normal'];
 const SENSOR_COLOR={normal:'#0f8f6c',warning:'#b99a22',high_risk:'#c8742a',critical:'#c23b48',offline:'#596769',none:'#3b4749'};
 const SLOTS=[
   {code:'PIPE-B',label:'Pipe B',place:'Top right',kind:'level',sensor:'Ultrasonic ToF',what:'Water level'},
   {code:'PIPE-A',label:'Pipe A',place:'Bottom left',kind:'level',sensor:'Ultrasonic ToF',what:'Water level'},
-  {code:'PIPE-MAIN',label:'Main pipe',place:'Right main',kind:'flow',sensor:'Flow sensor',what:'Flow rate'}
+  {code:'PIPE-MAIN',label:'Main pipe',place:'Right main',kind:'flow',sensor:'Flow sensor',what:'Flow rate'},
+  {code:'PIPE-MID',pipe:'PIPE-MAIN',label:'Mindanao · Middle',place:'Middle of main',kind:'level',sensor:'Ultrasonic ToF',what:'Water level'}
 ];
 const dash=s=>String(s).replace(/_/g,'-');
 const hasNum=v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v));
@@ -30,7 +31,7 @@ function ago(v){if(!v)return 'No reading yet';const m=Math.round((Date.now()-new
 async function loadPipes(){const {data,error}=await sb.from('pipes').select('*').order('pipe_code');if(error)throw error;return data||[];}
 /* One sensor per pipe. Its reading comes from the drain(s) assigned to that pipe; "live" = reported within the Offline-after setting. */
 function sensorInfo(slot){
-  const pipe=ctrl.pipes.find(p=>p.pipe_code===slot.code),list=pipe?ctrl.drains.filter(d=>d.pipe_id===pipe.id):[],key=slot.kind==='flow'?'flow_rate':'water_level';
+  const pipe=ctrl.pipes.find(p=>p.pipe_code===(slot.pipe||slot.code)),byPipe=pipe&&!slot.pipe,codes=SLOTS.map(x=>x.code),up=d=>String(d.drain_code||'').toUpperCase(),list=ctrl.drains.filter(d=>up(d)===slot.code||(byPipe&&d.pipe_id===pipe.id&&!codes.includes(up(d)))),key=slot.kind==='flow'?'flow_rate':'water_level';
   const alive=list.filter(d=>d.status!=='offline'),vals=alive.map(d=>d[key]).filter(hasNum).map(Number);
   const value=vals.length?(slot.kind==='flow'?vals.reduce((a,b)=>a+b,0)/vals.length:Math.max(...vals)):null;
   const seen=list.map(d=>d.last_reading).filter(Boolean).sort().pop()||null;
@@ -66,29 +67,30 @@ function sensorGroup(s,x,y,cx,cy,surfaceY){
       <circle cx="21" cy="77" r="4.5" style="fill:${col}"/><text class="cc-t-state" x="31" y="81" style="fill:${col}">${stateText(s)}</text><text class="cc-t-sub" x="${stateText(s).length*8+40}" y="81">${s.seen?escape(ago(s.seen)):''}</text></g></g>`;
 }
 function mapSvg(){
-  const [b,a,m]=sensors(),segH=170-12,fill=(s,x,bottom)=>{const v=s.live?clamp(s.value):0,h=segH*v/100;return {y:bottom-6-h,h,svg:`<rect class="cc-water" x="${x+10}" y="${(bottom-6-h).toFixed(1)}" width="124" height="${h.toFixed(1)}" style="fill:${SENSOR_COLOR[s.status]}"/>${h>0?`<rect class="cc-surface" x="${x+10}" y="${(bottom-6-h).toFixed(1)}" width="124" height="3" style="fill:${SENSOR_COLOR[s.status]}"/>`:''}`};};
-  const fb=fill(b,628,208),fa=fill(a,278,522),flowV=m.live?clamp(m.value):0,dur=(3.2-2.4*flowV/100).toFixed(2),idle=!m.live;
-  return `<svg class="cc-svg" viewBox="0 0 1200 560" role="img" aria-label="FlowGuard drainage network with three sensors" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+  const [b,a,m,mid]=sensors(),segH=170-12,fill=(s,x,bottom)=>{const v=s.live?clamp(s.value):0,h=segH*v/100;return {y:bottom-6-h,h,svg:`<rect class="cc-water" x="${x+10}" y="${(bottom-6-h).toFixed(1)}" width="124" height="${h.toFixed(1)}" style="fill:${SENSOR_COLOR[s.status]}"/>${h>0?`<rect class="cc-surface" x="${x+10}" y="${(bottom-6-h).toFixed(1)}" width="124" height="3" style="fill:${SENSOR_COLOR[s.status]}"/>`:''}`};};
+  const midV=mid.live?clamp(mid.value):0,midH=124*midV/100,midWater={y:342-midH,svg:midH>0?`<rect class="cc-water" x="432" y="${(342-midH).toFixed(1)}" width="186" height="${midH.toFixed(1)}" style="fill:${SENSOR_COLOR[mid.status]};opacity:.55"/><rect class="cc-surface" x="432" y="${(342-midH).toFixed(1)}" width="186" height="3" style="fill:${SENSOR_COLOR[mid.status]}"/>`:''},fb=fill(b,628,208),fa=fill(a,278,522),flowV=m.live?clamp(m.value):0,dur=(3.2-2.4*flowV/100).toFixed(2),idle=!m.live;
+  return `<svg class="cc-svg" viewBox="0 0 1200 560" role="img" aria-label="FlowGuard drainage network with four sensors" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
     <defs><pattern id="ccGrid" width="42" height="42" patternUnits="userSpaceOnUse"><path d="M42 0H0V42" fill="none" stroke="#2a2b26" stroke-width="1"/></pattern></defs>
     <rect width="1200" height="560" class="cc-bg"/><rect width="1200" height="560" fill="url(#ccGrid)"/>
     <rect class="cc-body" x="278" y="208" width="144" height="314"/><rect class="cc-body" x="628" y="38" width="144" height="314"/><rect class="cc-body" x="72" y="208" width="1056" height="144"/>
     <rect class="cc-chan" x="288" y="300" width="124" height="216"/><rect class="cc-chan" x="638" y="48" width="124" height="252"/><rect class="cc-chan" x="82" y="218" width="1036" height="124"/>
     ${fa.svg}${fb.svg}
     <rect class="cc-water" x="82" y="270" width="1036" height="72" style="fill:${SENSOR_COLOR[m.status]};opacity:${idle?.35:.8}"/>
+    ${midWater.svg}
     <line class="cc-flow ${idle?'is-idle':''}" x1="90" y1="306" x2="1110" y2="306" style="animation-duration:${dur}s"/>
     <path class="cc-arrow" d="M1070 242l22 0m-8-8l8 8-8 8"/>
     <text class="cc-label" x="268" y="474" text-anchor="end">PIPE A</text><text class="cc-caption" x="268" y="494" text-anchor="end">BOTTOM LEFT</text>
     <text class="cc-label" x="618" y="70" text-anchor="end">PIPE B</text><text class="cc-caption" x="618" y="90" text-anchor="end">TOP RIGHT</text>
     <text class="cc-caption" x="82" y="196">INLET</text><text class="cc-label" x="1120" y="196" text-anchor="end">MAIN PIPE</text><text class="cc-caption" x="1120" y="378" text-anchor="end">OUTLET</text>
-    ${sensorGroup(b,700,123,40,-44,fb.y)}${sensorGroup(a,350,437,40,-44,fa.y)}${sensorGroup(m,900,306,-107,70,0)}
+    ${sensorGroup(b,700,123,40,-44,fb.y)}${sensorGroup(a,350,437,40,-44,fa.y)}${sensorGroup(m,900,306,-107,70,0)}${sensorGroup(mid,525,236,-107,-131,midWater.y)}
   </svg>`;
 }
 function sensorRows(){
   return sensors().map(s=>`<button type="button" class="cc-srow ${ctrl.selected===s.slot.code?'is-selected':''}" data-slot="${s.slot.code}"><span class="cc-sdot s-${dash(s.status)} ${s.live?'is-live':''}"></span><span class="cc-sname"><strong>${escape(s.slot.label)} · ${escape(s.slot.sensor)}</strong><small>${escape(s.slot.place)} · ${s.slot.what}${s.seen?' · '+escape(ago(s.seen)):''}</small></span><span class="cc-sval"><strong>${valText(s)}</strong><em class="cc-tag ${s.live?'on':'off'}">${stateText(s)}</em></span></button>`).join('');
 }
 function mapCard(){
-  const S=sensors(),live=S.filter(s=>s.live).length,state=live===3?'normal':live?'warning':'offline',text=live===3?'All 3 sensors live':`${live} of 3 sensors live`;
-  return `<article class="card cc-card cc-map-card"><div class="cc-head"><div><span class="eyebrow">LIVE PIPE NETWORK</span><h2>Sensor map</h2></div><div class="cc-head-tools"><span class="cc-chip" data-state="${state}"><i class="bi bi-${live===3?'check-circle-fill':live?'exclamation-circle-fill':'wifi-off'}"></i>${text}</span><span class="cc-updated" title="Live clock. Sensor data refreshes every 10 seconds."><i class="cc-live-dot"></i><span id="ccClock">${new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'})}</span></span><button type="button" class="btn btn-icon btn-sm" id="ccRefresh" title="Refresh now" aria-label="Refresh now"><i class="bi bi-arrow-clockwise"></i></button></div></div><div class="cc-map">${mapSvg()}</div></article>`;
+  const S=sensors(),live=S.filter(s=>s.live).length,state=live===4?'normal':live?'warning':'offline',text=live===4?'All 4 sensors live':`${live} of 4 sensors live`;
+  return `<article class="card cc-card cc-map-card"><div class="cc-head"><div><span class="eyebrow">LIVE PIPE NETWORK</span><h2>Sensor map</h2></div><div class="cc-head-tools"><span class="cc-chip" data-state="${state}"><i class="bi bi-${live===4?'check-circle-fill':live?'exclamation-circle-fill':'wifi-off'}"></i>${text}</span><span class="cc-updated" title="Live clock. Sensor data refreshes every 10 seconds."><i class="cc-live-dot"></i><span id="ccClock">${new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'})}</span></span><button type="button" class="btn btn-icon btn-sm" id="ccRefresh" title="Refresh now" aria-label="Refresh now"><i class="bi bi-arrow-clockwise"></i></button></div></div><div class="cc-map">${mapSvg()}</div></article>`;
 }
 function sensorCard(){return `<section class="card cc-card cc-side-card"><div class="cc-head"><div><span class="eyebrow">SENSOR HEALTH</span><h2>Live status</h2></div></div><div class="cc-srows">${sensorRows()}</div></section>`;}
 function drainsCard(){
@@ -137,8 +139,8 @@ async function renderWeatherTab(){ctrl.thresholds=await loadThresholds();return 
 async function updateAlertBadge(){try{const {count}=await sb.from('alerts').select('*',{count:'exact',head:true}).neq('status','resolved');const b=document.querySelector('[data-tab="Alerts"] .nav-badge');if(b){b.textContent=count||'';b.hidden=!count;}}catch{}}
 function afterRender(){if($('#ccWeather')||$('#ccTemp'))loadWeather();updateAlertBadge();document.body.classList.toggle('cc-fit',activeTab==='dashboard'||activeTab==='drain map');}
 async function renderControl(mode){
-  const x=await loadControl(),S=sensors(),live=S.filter(s=>s.live).length,[b,a,m]=S;
-  const kpis=`<div class="cc-kpis">${kpi('Sensors live',`${live}/3`,live===3?'normal':live?'warning':'offline','broadcast')}${kpi('Pipe A · bottom left',valText(a),a.status,'moisture')}${kpi('Pipe B · top right',valText(b),b.status,'moisture')}${kpi('Main pipe flow',valText(m),m.status,'wind')}${kpi('Active alerts',x.alertCount,x.alertCount?'critical':'normal','bell')}${canAdmin()?kpi('Pending accounts',x.pending,x.pending?'warning':'info','person-plus','',true):''}${kpi('Weather','--','info','cloud-sun','ccTemp')}</div>`;
+  const x=await loadControl(),S=sensors(),live=S.filter(s=>s.live).length,[b,a,m,mid]=S;
+  const kpis=`<div class="cc-kpis">${kpi('Sensors live',`${live}/4`,live===4?'normal':live?'warning':'offline','broadcast')}${kpi('Pipe A · bottom left',valText(a),a.status,'moisture')}${kpi('Pipe B · top right',valText(b),b.status,'moisture')}${kpi('Mindanao · middle',valText(mid),mid.status,'moisture')}${kpi('Main pipe flow',valText(m),m.status,'wind')}${kpi('Active alerts',x.alertCount,x.alertCount?'critical':'normal','bell')}${canAdmin()?kpi('Pending accounts',x.pending,x.pending?'warning':'info','person-plus','',true):''}${kpi('Weather','--','info','cloud-sun','ccTemp')}</div>`;
   const side=`<div class="cc-side">${sensorCard()}${mode==='map'?drainsCard():alertsCard(x)}</div>`;
   return `<div class="cc-dash ${mode==='map'?'is-map':''}">${mode==='map'?'':kpis}<div class="cc-row">${mapCard()}${side}</div></div>`;
 }
