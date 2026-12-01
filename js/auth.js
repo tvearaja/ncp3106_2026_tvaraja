@@ -4,7 +4,7 @@ const form=document.querySelector('form[data-auth]');
 const message=document.querySelector('#authMessage');
 const themeToggle=document.querySelector('#themeToggle');
 const savedTheme=localStorage.getItem('flowguard-theme')||'light';document.documentElement.dataset.bsTheme=savedTheme;
-if(themeToggle){themeToggle.innerHTML=savedTheme==='dark'?'<i class="bi bi-sun"></i>':'<i class="bi bi-moon-stars"></i>';themeToggle.onclick=()=>{const next=document.documentElement.dataset.bsTheme==='dark'?'light':'dark';document.documentElement.dataset.bsTheme=next;localStorage.setItem('flowguard-theme',next);themeToggle.innerHTML=next==='dark'?'<i class="bi bi-sun"></i>':'<i class="bi bi-moon-stars"></i>';};}
+if(themeToggle){themeToggle.innerHTML=savedTheme==='dark'?'<i class="bi bi-sun"></i> Light mode':'<i class="bi bi-moon-stars"></i> Dark mode';themeToggle.onclick=()=>{const next=document.documentElement.dataset.bsTheme==='dark'?'light':'dark';document.documentElement.dataset.bsTheme=next;localStorage.setItem('flowguard-theme',next);themeToggle.innerHTML=next==='dark'?'<i class="bi bi-sun"></i> Light mode':'<i class="bi bi-moon-stars"></i> Dark mode';};}
 function showMessage(text,kind='info'){message.className=`alert alert-${kind}`;message.textContent=text;message.classList.remove('d-none');}
 if(form){
   form.addEventListener('submit',async event=>{

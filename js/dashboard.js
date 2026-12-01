@@ -5,7 +5,8 @@ const stateNames = {normal:'Normal',warning:'Warning',high_risk:'High risk',crit
 const stateIcons = {normal:'bi-check-circle',warning:'bi-exclamation-circle',high_risk:'bi-water',critical:'bi-exclamation-triangle-fill',offline:'bi-wifi-off'};
 let currentDrains = [], criticalSignature = '', liveData = false, currentRainfall = 0;
 let thresholds;
-const markerPositions = [[350,128],[350,425],[700,128],[700,280],[920,280],[150,280],[520,280],[1050,280],[350,505],[700,485],[820,280],[1000,280],[350,185],[700,185],[700,375],[350,365]];
+// Spread evenly over all four pipes so no two drain labels overlap (Pipe D used to hold 5 crowded markers).
+const markerPositions = [[350,110],[350,420],[700,110],[700,280],[880,280],[170,280],[520,280],[1060,280],[350,500],[700,470],[350,195],[700,195],[350,350],[700,375],[260,280],[970,280]];
 
 function timeLabel(date) { return new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit'}).format(date); }
 function escapeHtml(value='') { return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -19,11 +20,14 @@ function initWorkspaceControls(){
   $('#closeNotices').addEventListener('click',()=>{$('#alerts-section').classList.add('is-dismissed');$('#reopenNotices').hidden=false;});$('#reopenNotices').addEventListener('click',()=>{$('#alerts-section').classList.remove('is-dismissed');$('#reopenNotices').hidden=true;});
   $('#closeWeather').addEventListener('click',()=>{$('#weatherWidget').classList.add('is-dismissed');$('#reopenWeather').hidden=false;});$('#reopenWeather').addEventListener('click',()=>{$('#weatherWidget').classList.remove('is-dismissed');$('#reopenWeather').hidden=true;});
   document.addEventListener('keydown',event=>{if(event.key==='Escape')detail.hidden=true;});
+  // Keep the 2D drawing below the floating map header so the header never covers pipe ends (White space).
+  const mapHeader=document.querySelector('.hero-map-card>.card-header'),drainMap=$('#drainMap');
+  if(mapHeader&&drainMap&&'ResizeObserver' in window){const fit=()=>{const overlay=getComputedStyle(mapHeader).position==='absolute';drainMap.style.setProperty('--map-header-h',overlay?`${mapHeader.offsetTop+mapHeader.offsetHeight+6}px`:'0px');};new ResizeObserver(fit).observe(mapHeader);new ResizeObserver(fit).observe(drainMap);fit();}
 }
 function initTheme() {
   const saved = localStorage.getItem('flowguard-theme') || 'light'; document.documentElement.dataset.bsTheme = saved;
-  $('#themeToggle').innerHTML = saved === 'dark' ? '<i class="bi bi-sun"></i>' : '<i class="bi bi-moon-stars"></i>';
-  $('#themeToggle').addEventListener('click',()=>{const next=document.documentElement.dataset.bsTheme==='dark'?'light':'dark';document.documentElement.dataset.bsTheme=next;localStorage.setItem('flowguard-theme',next);$('#themeToggle').innerHTML=next==='dark'?'<i class="bi bi-sun"></i>':'<i class="bi bi-moon-stars"></i>';});
+  $('#themeToggle').innerHTML = saved === 'dark' ? '<i class="bi bi-sun"></i> Light mode' : '<i class="bi bi-moon-stars"></i> Dark mode';
+  $('#themeToggle').addEventListener('click',()=>{const next=document.documentElement.dataset.bsTheme==='dark'?'light':'dark';document.documentElement.dataset.bsTheme=next;localStorage.setItem('flowguard-theme',next);$('#themeToggle').innerHTML=next==='dark'?'<i class="bi bi-sun"></i> Light mode':'<i class="bi bi-moon-stars"></i> Dark mode';});
 }
 function initMap() {
   $('#drainTabList').addEventListener('click',event=>{const row=event.target.closest('[data-console-drain-id]');if(!row)return;const drain=currentDrains.find(item=>String(item.id)===row.dataset.consoleDrainId);if(drain){$('#consoleDetail').hidden=true;showDrainDetails(drain);focusDrain(drain);}});
@@ -33,7 +37,9 @@ function initMap() {
   window.flowguardDashboardReady=true;
 }
 function showDrainDetails(drain){$('#drainDetailsTitle').textContent=`${drain.drain_code} · ${drain.location}`;$('#drainDetailsBody').innerHTML=`<dl class="profile-details"><div><dt>Status</dt><dd>${stateNames[drain.status]}</dd></div><div><dt>Water level</dt><dd>${reading(drain.water_level)}%</dd></div><div><dt>Flow rate</dt><dd>${reading(drain.flow_rate)}%</dd></div><div><dt>Debris</dt><dd>${escapeHtml(drain.debris_status||'unknown')}</dd></div><div><dt>Last reading</dt><dd>${drain.last_reading?new Date(drain.last_reading).toLocaleString():'Unavailable'}</dd></div></dl>`;bootstrap.Modal.getOrCreateInstance($('#drainDetailsModal')).show();}
-function focusDrain(drain){const marker=$(`[data-drain-id="${CSS.escape(String(drain.id))}"]`);if(marker){marker.classList.add('drain-marker-focus');setTimeout(()=>marker.classList.remove('drain-marker-focus'),2200);}window.flowguardPipe3D?.focusDrain(drain.id);}
+function focusDrain(drain){const marker=$(`[data-drain-id="${CSS.escape(String(drain.id))}"]`);if(marker){marker.classList.add('drain-marker-focus');setTimeout(()=>marker.classList.remove('drain-marker-focus'),2200);const view=$('#pipeSvgFallback');if(view&&view.scrollWidth>view.clientWidth+4){const m=marker.getBoundingClientRect(),v=view.getBoundingClientRect();view.scrollTo({left:view.scrollLeft+m.left+m.width/2-v.left-v.width/2,behavior:'smooth'});}}window.flowguardPipe3D?.focusDrain(drain.id);}
+// On narrow phones the 2D schematic scrolls sideways; start it centred on the network.
+function centerPipeSchematic(){const view=$('#pipeSvgFallback');if(view&&!view.dataset.centered&&view.scrollWidth>view.clientWidth+4){view.scrollLeft=(view.scrollWidth-view.clientWidth)/2;view.dataset.centered='1';}}
 function renderStatusCards(drains) {
   const counts={normal:0,warning:0,high_risk:0,critical:0,offline:0}; drains.forEach(d=>counts[d.status]=(counts[d.status]||0)+1);
   const cards=[['normal','Normal','bi-check-lg'],['warning','Warning','bi-exclamation'],['high_risk','High risk','bi-water'],['critical','Critical','bi-exclamation-triangle'],['offline','Offline','bi-wifi-off']];
@@ -58,20 +64,52 @@ function renderStatusCards(drains) {
   $('#riskLabel').textContent=`${risk[0]}${risk.slice(1).toLowerCase()} monitoring`;$('#riskDescription').textContent=desc;$('#riskMeterFill').style.width=width;$('#riskMeterFill').style.background=color;
   const heroRisk=$('#heroRiskState'); if(heroRisk)heroRisk.textContent=`${risk[0]}${risk.slice(1).toLowerCase()} monitoring`;
   $('#riskContext').querySelector('small').textContent=critical?'Critical drain reading detected; check affected locations.':heavyRain&&high?'Elevated rainfall plus abnormal drain readings: higher monitoring attention.':high?'Drain conditions require closer attention.':abnormal?'At least one abnormal reading; continue monitoring.':'No critical drain readings reported.';
+  renderRiskBanner(risk,drains);
   renderAlerts(drains);
+}
+// One banner that always shows the overall level (Clear hierarchy, Von Restorff, color meaning: green/yellow/orange/red).
+let riskBannerSignature='';
+function renderRiskBanner(level,drains){
+  const banner=$('#riskBanner');if(!banner)return;
+  const of=status=>drains.filter(d=>d.status===status);
+  const affected=level==='CRITICAL'?of('critical'):level==='HIGH'?[...of('critical'),...of('high_risk')]:level==='MODERATE'?of('warning'):[];
+  const offline=of('offline').length;
+  const names=affected.slice(0,2).map(d=>`${d.drain_code} ${d.location||''}`.trim()).join(', ')+(affected.length>2?` +${affected.length-2} more`:'');
+  const count=n=>`${n} drain${n===1?'':'s'}`;
+  const detail=level==='UNAVAILABLE'?'Latest drain readings could not be loaded. Check the connection.':level==='CRITICAL'?`${count(affected.length)} critical: ${names}`:level==='HIGH'?`${count(affected.length)} at high risk: ${names}`:level==='MODERATE'?`${count(affected.length)} need${affected.length===1?'s':''} attention: ${names}`:'All reporting drains are within normal levels';
+  const text=detail+(offline&&level!=='UNAVAILABLE'?` · ${offline} offline`:'');
+  const labels={LOW:'Low risk',MODERATE:'Moderate',HIGH:'High risk',CRITICAL:'Critical',UNAVAILABLE:'Unavailable'};
+  const icons={LOW:'bi-check-circle-fill',MODERATE:'bi-exclamation-circle-fill',HIGH:'bi-exclamation-triangle-fill',CRITICAL:'bi-exclamation-octagon-fill',UNAVAILABLE:'bi-wifi-off'};
+  const signature=[level,text,liveData].join('|');if(signature===riskBannerSignature)return;riskBannerSignature=signature;
+  banner.dataset.level=level.toLowerCase();
+  banner.querySelector('.risk-banner-icon').innerHTML=`<i class="bi ${icons[level]||'bi-activity'}"></i>`;
+  $('#riskBannerLevel').textContent=labels[level]||level;
+  $('#riskBannerDetail').textContent=text;
+  $('#riskBannerDemo').hidden=liveData||level==='UNAVAILABLE';
+  const action=$('#riskBannerAction');action.hidden=!affected.length;
+  action.querySelector('span').textContent=affected.length>1?'View affected drains':'View on map';
+  action.onclick=()=>{if(matchMedia('(max-width: 991.98px)').matches)$('#map-section').scrollIntoView({behavior:'smooth',block:'start'});focusDrain(affected[0]);};
 }
 async function renderAlerts(drains) {
   const notices=drains.filter(d=>['critical','high_risk','warning','offline'].includes(d.status)).sort((a,b)=>['critical','high_risk','warning','offline'].indexOf(a.status)-['critical','high_risk','warning','offline'].indexOf(b.status));
   let publicAlerts=[];
-  if(isSupabaseConfigured){try{const client=await (await import('./supabase.js')).getSupabase();const {data,error}=await client.from('alerts').select('id,alert_type,message,created_at,drains(drain_code,location)').eq('is_public',true).in('status',['active','acknowledged']).order('created_at',{ascending:false}).limit(6);if(error)throw error;publicAlerts=data||[];}catch(error){console.warn('Public alerts are temporarily unavailable',error);}}
-  const active=notices.filter(d=>['critical','high_risk'].includes(d.status)).length+publicAlerts.length;$('#alertCount').textContent=`${active} active`;
-  const sensorMarkup=notices.slice(0,6).map(d=>`<div class="list-group-item"><div class="alert-item ${d.status==='warning'?'warning':''}"><span class="alert-symbol"><i class="bi ${stateIcons[d.status]}"></i></span><div><strong>${escapeHtml(d.drain_code)} · ${stateNames[d.status]}</strong><small>${escapeHtml(d.location||'Location unavailable')} · ${d.last_reading?timeLabel(new Date(d.last_reading)):'No timestamp'}</small><p>${d.status==='offline'?'No recent reading received.':`Water ${reading(d.water_level)}% · Flow ${reading(d.flow_rate)}%`}</p></div></div></div>`).join('');
-  const storedMarkup=publicAlerts.map(a=>`<div class="list-group-item"><div class="alert-item"><span class="alert-symbol"><i class="bi bi-megaphone-fill"></i></span><div><strong>${escapeHtml(a.alert_type)}</strong><small>${escapeHtml(a.drains?.drain_code||'Public alert')} · ${timeLabel(new Date(a.created_at))}</small><p>${escapeHtml(a.message)}</p></div></div></div>`).join('');
+  if(isSupabaseConfigured){try{const client=await (await import('./supabase.js')).getSupabase();const {data,error}=await client.from('alerts').select('id,alert_type,message,created_at,drain_id').eq('is_public',true).in('status',['active','acknowledged']).order('created_at',{ascending:false}).limit(6);if(error)throw error;publicAlerts=data||[];}catch(error){console.warn('Public alerts are temporarily unavailable',error);}}
+  // The badge counts exactly what the list shows, with a colored breakdown (Consistency, Miller's Law).
+  const total=notices.length+publicAlerts.length,byStatus={};notices.forEach(d=>byStatus[d.status]=(byStatus[d.status]||0)+1);
+  const badge=$('#alertCount');badge.textContent=`${total} notice${total===1?'':'s'}`;badge.dataset.level=byStatus.critical?'critical':byStatus.high_risk?'high':total?'warning':'none';
+  const chips=[['critical','critical'],['high_risk','high risk'],['warning','warning'],['offline','offline']].filter(([key])=>byStatus[key]).map(([key,label])=>`<span class="alert-chip ${key}">${byStatus[key]} ${label}</span>`);
+  if(publicAlerts.length)chips.push(`<span class="alert-chip public">${publicAlerts.length} public alert${publicAlerts.length===1?'':'s'}</span>`);
+  const breakdown=$('#alertBreakdown');if(breakdown)breakdown.innerHTML=chips.join('');
+  const reopenCount=$('#noticeReopenCount');if(reopenCount)reopenCount.textContent=total>9?'9+':String(total);
+  const sensorMarkup=notices.map(d=>`<div class="list-group-item"><div class="alert-item ${d.status==='warning'?'warning':''}"><span class="alert-symbol"><i class="bi ${stateIcons[d.status]}"></i></span><div><strong>${escapeHtml(d.drain_code)} · ${stateNames[d.status]}</strong><small>${escapeHtml(d.location||'Location unavailable')} · ${d.last_reading?timeLabel(new Date(d.last_reading)):'No timestamp'}</small><p>${d.status==='offline'?'No recent reading received.':`Water ${reading(d.water_level)}% · Flow ${reading(d.flow_rate)}%`}</p></div></div></div>`).join('');
+  // Logged-out visitors cannot read the drains table, so drain codes come from the public drain list already loaded.
+  const storedMarkup=publicAlerts.map(a=>`<div class="list-group-item"><div class="alert-item"><span class="alert-symbol"><i class="bi bi-megaphone-fill"></i></span><div><strong>${escapeHtml(a.alert_type)}</strong><small>${escapeHtml(drains.find(d=>String(d.id)===String(a.drain_id))?.drain_code||'Public alert')} · ${timeLabel(new Date(a.created_at))}</small><p>${escapeHtml(a.message)}</p></div></div></div>`).join('');
   $('#alertList').innerHTML=sensorMarkup+storedMarkup||'<div class="empty-alerts"><i class="bi bi-check-circle me-1"></i>No active public drain alerts.</div>';
 }
 function renderMap(drains) {
   const layer=$('#drainMarkers');layer.innerHTML=drains.map((d,index)=>{const [x,y]=markerPositions[index%markerPositions.length],label=`${d.drain_code} · ${stateNames[d.status]} · Water ${reading(d.water_level)}% · Flow ${reading(d.flow_rate)}%`;return `<g class="pipe-drain-marker status-${d.status.replace('_','-')}" data-drain-id="${escapeHtml(d.id)}" role="button" tabindex="0" aria-label="${escapeHtml(label)}" transform="translate(${x} ${y})"><circle class="marker-halo" r="20"/><circle class="marker-core" r="11"/><text class="marker-code" x="17" y="5">${escapeHtml(d.drain_code)}</text></g>`;}).join('');
   window.flowguardPipe3D?.setDrains(drains);
+  centerPipeSchematic();
 }
 function buildCriticalContacts(){return `<div class="critical-contacts"><strong>Emergency contacts</strong>${[...document.querySelectorAll('.console-contact-link')].map(link=>{const name=link.querySelector('strong')?.textContent||'Local response';const number=link.querySelector('b')?.textContent||'Not set';const href=link.getAttribute('href');return `<a ${href?`href="${escapeHtml(href)}"`:''}><span>${escapeHtml(name)}</span><b>${escapeHtml(number)}</b></a>`}).join('')}</div>`;}
 function showCriticalAlert(drains) {
@@ -79,17 +117,18 @@ function showCriticalAlert(drains) {
   const signature=critical.map(d=>d.id).sort().join('|');if(signature===criticalSignature)return;criticalSignature=signature;
   const demo=!liveData,all=critical.length===drains.length;
   $('#criticalKicker').textContent=demo?'DEMO DATA · CRITICAL READING':all?'SYSTEM-WIDE CRITICAL CONDITION':'CRITICAL DRAIN ALERT';
-  $('#criticalTitle').textContent=demo?'Demo data reports a critical drain':'Unsafe conditions — evacuate immediately';
-  const row=critical.map(d=>`<div class="critical-drain-row"><strong>${escapeHtml(d.drain_code)} · ${escapeHtml(d.location)}</strong><small>Water ${reading(d.water_level)}% · Flow ${reading(d.flow_rate)}% · Debris ${escapeHtml(d.debris_status||'unknown')}</small></div>`).join('');
+  $('#criticalTitle').innerHTML=demo?'Demo data reports a critical drain':'<span class="ev-sub">Unsafe conditions</span><span class="ev-main">Evacuate immediately</span>';
+  const street=s=>(window.flowguardStreet?window.flowguardStreet(s||''):String(s||'')),streetLabel=d=>{const code=street(d.drain_code),loc=street(d.location);return loc.toLowerCase().startsWith(code.toLowerCase())?loc:`${code} · ${loc}`;};
+  const row=critical.map(d=>`<div class="critical-drain-row"><strong>${escapeHtml(streetLabel(d))}</strong><small>Water ${reading(d.water_level)}% · Flow ${reading(d.flow_rate)}% · Debris ${escapeHtml(d.debris_status||'unknown')}</small></div>`).join('');
   $('#criticalModal .safety-copy').innerHTML=demo?'<i class="bi bi-info-circle-fill me-1"></i>Sample data cannot confirm real-world safety. Check local conditions and authorities.':'<i class="bi bi-exclamation-triangle-fill me-1"></i>Do not stay in the affected area. Evacuate immediately and follow local authority guidance.';
   $('#criticalBody').innerHTML=demo?`<p>This is sample data, not a live safety report. The demonstration network includes ${critical.length} critical drain${critical.length===1?'':'s'}.</p>${row}${buildCriticalContacts()}`:`<p><strong>Do not remain in the affected area. Evacuate immediately to safer, higher ground and follow local authority instructions.</strong></p>${row}${buildCriticalContacts()}`;
-  $('#viewCriticalMap').innerHTML=`<i class="bi bi-geo-alt me-1"></i>${critical.length>1?'View affected areas':'View on map'}`;$('#viewCriticalMap').onclick=()=>{bootstrap.Modal.getOrCreateInstance($('#criticalModal')).hide();if(window.flowguardPipe3D?.ready)window.flowguardPipe3D.setMode('3d');else window.flowguardPipeFallback?.setMode('3d',true);focusDrain(critical[0]);};
+  $('#viewCriticalMap').innerHTML=`<i class="bi bi-geo-alt me-1"></i>${critical.length>1?'View affected areas':'View on map'}`;$('#viewCriticalMap').onclick=()=>{bootstrap.Modal.getOrCreateInstance($('#criticalModal')).hide();if(matchMedia('(max-width: 991.98px)').matches)$('#map-section').scrollIntoView({behavior:'smooth',block:'start'});focusDrain(critical[0]);};
   bootstrap.Modal.getOrCreateInstance($('#criticalModal')).show();
 }
 async function refreshDrains() {
   $('#refreshIcon').classList.add('spin');$('#dataError').classList.add('d-none');
   try{thresholds ||= await loadThresholds();const result=await loadPublicDrains(thresholds);liveData=result.live;currentDrains=result.drains;window.flowguardDrains=currentDrains;renderStatusCards(currentDrains);renderMap(currentDrains);$('#lastUpdate').textContent=timeLabel(new Date());showCriticalAlert(currentDrains);}
-  catch(error){console.error('FlowGuard monitoring fetch failed',error);$('#dataError')?.classList.remove('d-none');$('#networkStatusValue').textContent='Unavailable';$('#networkStatusNote').textContent='Latest readings could not be retrieved';const networkDot=$('#sidebarNetworkDotDetail');if(networkDot)networkDot.dataset.state='critical';setSidebarStatus('System','Unavailable','Monitoring data could not be loaded','critical');setSidebarStatus('Server','Unavailable','Could not reach monitoring service','critical');setSidebarStatus('Database',isSupabaseConfigured?'Unavailable':'Not configured',isSupabaseConfigured?'Check the Supabase connection':'Set the Supabase URL and public key',isSupabaseConfigured?'critical':'warning');const footer=$('#footerDataStatus');if(footer)footer.textContent='Unavailable';liveData=false;}
+  catch(error){console.error('FlowGuard monitoring fetch failed',error);$('#dataError')?.classList.remove('d-none');$('#networkStatusValue').textContent='Unavailable';$('#networkStatusNote').textContent='Latest readings could not be retrieved';const networkDot=$('#sidebarNetworkDotDetail');if(networkDot)networkDot.dataset.state='critical';setSidebarStatus('System','Unavailable','Monitoring data could not be loaded','critical');setSidebarStatus('Server','Unavailable','Could not reach monitoring service','critical');setSidebarStatus('Database',isSupabaseConfigured?'Unavailable':'Not configured',isSupabaseConfigured?'Check the Supabase connection':'Set the Supabase URL and public key',isSupabaseConfigured?'critical':'warning');const footer=$('#footerDataStatus');if(footer)footer.textContent='Unavailable';liveData=false;renderRiskBanner('UNAVAILABLE',[]);}
   finally{$('#refreshIcon').classList.remove('spin');}
 }
 const weatherDescriptions={0:'Clear sky',1:'Mainly clear',2:'Partly cloudy',3:'Overcast',45:'Foggy',48:'Rime fog',51:'Light drizzle',53:'Drizzle',55:'Heavy drizzle',61:'Light rain',63:'Rain',65:'Heavy rain',71:'Light snow',80:'Rain showers',81:'Rain showers',82:'Heavy showers',95:'Thunderstorm',96:'Thunderstorm with hail',99:'Thunderstorm with hail'};

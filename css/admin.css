@@ -176,14 +176,19 @@ html[data-bs-theme=dark] .cc-tag.off{background:#2c3537;color:#c4cdcf}
   body.admin-body{overflow:auto;display:block}
   .admin-shell{display:block;padding:10px}
   .admin-sidebar{margin-bottom:10px}
-  .admin-nav{flex-direction:row;flex-wrap:wrap;overflow:visible}
-  .admin-nav-group{flex-direction:row;flex-wrap:wrap;margin:0}
+  .admin-sidebar{padding:6px}
+  .admin-nav{flex-direction:row;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden}
+  .admin-nav-group{flex-direction:row;flex-wrap:nowrap;margin:0}
+  .admin-nav-link{white-space:nowrap}
   .admin-nav-label,.admin-side-head,.admin-side-foot{display:none}
   .admin-nav-link{width:auto}
   .admin-main,#portalContent,body.cc-fit #portalContent{overflow:visible}
   .cc-dash{height:auto}
   .cc-row,.cc-dash.is-map .cc-row{display:flex;flex-direction:column}
-  .cc-map{min-height:300px;flex:none}
+  .cc-map{display:block;flex:none;min-height:0;overflow:hidden}
+  .cc-svg{width:100%;height:auto}
+  .cc-head{flex-wrap:wrap}
+  .cc-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
   .cc-map-card{height:auto}
   .cc-side{display:flex}
   .cc-scroll{max-height:260px}

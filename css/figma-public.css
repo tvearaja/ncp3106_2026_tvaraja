@@ -1,0 +1,151 @@
+/* FlowGuard Figma look for the PUBLIC pages (guest dashboard, login, register, confirm).
+   Load order: style.css, portal.css, ...old CSS, figma-theme.css, figma-public.css. Remove the two links to go back. */
+body:not(.admin-body){background:
+  radial-gradient(60% 50% at 88% 0%,rgba(190,180,245,.55),transparent 70%),
+  radial-gradient(50% 45% at 8% 100%,rgba(190,235,220,.6),transparent 70%),
+  radial-gradient(40% 40% at 85% 100%,rgba(251,226,212,.7),transparent 70%),#f4f6fc;
+  background-attachment:fixed;color:var(--text);font-family:var(--fg-body)}
+html[data-bs-theme=dark] body:not(.admin-body){background:radial-gradient(60% 50% at 88% 0%,rgba(80,70,170,.35),transparent 70%),#0b1330;background-attachment:fixed}
+
+/* Navy top bar with the light logo */
+.app-navbar{background:linear-gradient(90deg,var(--fig-navy),var(--fig-navy-2))!important;border:0!important;box-shadow:0 6px 24px rgba(16,40,111,.25)!important}
+.app-navbar .flowguard-brand img{height:46px;width:auto;max-width:170px;filter:none!important;object-fit:contain}
+.app-navbar .workspace-brand-label{color:#c9d3fb;font-size:.7rem;font-weight:700;letter-spacing:.1em}
+.app-navbar .btn,.app-navbar .btn-outline-primary,.app-navbar .btn-primary{background:rgba(255,255,255,.9);color:var(--fig-navy);border:1px solid rgba(255,255,255,.9);border-radius:12px;font-weight:600;font-size:.82rem;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+.app-navbar .btn:hover{background:#fff;color:var(--fig-navy)}
+.app-navbar .btn-icon{width:38px;height:38px;padding:0;display:inline-grid;place-items:center}
+
+/* Page headings */
+.page-heading h1,.auth-card h1{font-weight:800;letter-spacing:.01em}
+.page-heading h1{text-transform:uppercase;font-size:2rem}
+
+/* Glass surfaces used by the guest dashboard */
+.contact-sidebar,.console-sidebar,.console-detail-card,.weather-widget,.status-overview,.weather-card,.risk-card,.alerts-card,.map-card,.about-strip,.modal-content,.list-group-item{background:var(--surface)!important;border:1px solid rgba(255,255,255,.85)!important;border-radius:var(--radius)!important;box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.9)!important;backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%)}
+html[data-bs-theme=dark] .contact-sidebar,html[data-bs-theme=dark] .console-sidebar,html[data-bs-theme=dark] .console-detail-card,html[data-bs-theme=dark] .weather-widget,html[data-bs-theme=dark] .status-overview,html[data-bs-theme=dark] .weather-card,html[data-bs-theme=dark] .risk-card,html[data-bs-theme=dark] .alerts-card,html[data-bs-theme=dark] .map-card,html[data-bs-theme=dark] .about-strip,html[data-bs-theme=dark] .modal-content{border-color:rgba(160,180,255,.16)!important}
+.console-tab{border-radius:12px}
+.risk-banner{border:1px solid rgba(255,255,255,.85)!important;border-left:7px solid var(--risk)!important;border-radius:16px!important;box-shadow:var(--shadow)!important;background:var(--surface)}
+.pipe-map,.pipe-diagram{border-radius:0 0 18px 18px}
+.app-footer{color:var(--muted)}
+
+/* Login / Register / Confirm */
+.auth-page{display:flex;flex-direction:column;min-height:100vh}
+.auth-page main{flex:1;display:grid;place-items:center}
+.auth-card{max-width:480px;width:100%;margin:0 auto!important;border-radius:24px!important;padding:6px}
+.auth-card .eyebrow{color:var(--blue-strong)}
+.auth-card .form-control{padding:.7rem .9rem}
+.auth-card .btn-primary{padding:.7rem;border-radius:14px;background:linear-gradient(90deg,#2f4fb0,#3b5bdb);border:0;box-shadow:0 10px 22px rgba(47,79,176,.3)}
+.auth-card .btn-primary:hover{filter:brightness(1.06)}
+.auth-alt{border-top:1px solid var(--border)!important}
+.pw-eye{border-radius:10px}
+
+/* Map card: dark navy panel like the Figma pipe network */
+.hero-map-card,.hero-map-card .pipe-map,.hero-map-card .pipe-diagram{background:#0a1a52!important}
+.hero-map-card .card-header,.hero-map-card .card-header h2,.hero-map-card .card-header .h5,.hero-map-card .card-header h3{background:transparent!important;color:#fff!important}
+.hero-map-card .card-header .eyebrow{color:#9fb2ea!important}
+
+/* ===== Guest dashboard uses the SAME layout as the admin portal (desktop): full-height navy sidebar on the left ===== */
+@media (min-width:992px){
+  :root{--workspace-side:236px;--workspace-header:64px}
+  body:has(main#top) .app-navbar{background:transparent!important;box-shadow:none!important;margin-left:var(--workspace-side);transition:margin .25s}
+  body:has(main#top) .app-navbar .flowguard-brand,body:has(main#top) .app-navbar .workspace-brand-label{display:none}
+  body:has(main#top) .app-navbar>.container-fluid::before{content:'PUBLIC DASHBOARD';font:800 1.5rem var(--fg-head);letter-spacing:.01em;color:var(--heading)}
+  body:has(main#top) .app-navbar .btn,body:has(main#top) .app-navbar .btn-outline-primary{background:rgba(255,255,255,.9);color:var(--fig-navy);box-shadow:0 4px 14px rgba(40,60,130,.1)}
+  html[data-bs-theme=dark] body:has(main#top) .app-navbar>.container-fluid::before{color:#fff}
+  main#top.app-workspace{height:calc(100dvh - var(--workspace-header))}
+  #map-section>.row>div:first-child{position:fixed;left:0;top:0;bottom:0;height:100dvh!important;z-index:30;flex:none;transition:width .25s}
+  #map-section>.row>div:last-child{margin-left:var(--workspace-side);padding:0 16px 16px 16px!important;transition:margin .25s}
+  main#top.console-collapsed #map-section>.row>div:last-child{margin-left:0}
+  body:has(main#top.console-collapsed) .app-navbar{margin-left:0}
+  main#top>.risk-banner{margin-left:calc(var(--workspace-side) + 16px)!important;margin-right:16px!important}
+  body:has(main#top) .console-sidebar{background:linear-gradient(180deg,var(--fig-navy) 0%,var(--fig-navy-2) 100%)!important;border:0!important;border-radius:0!important;box-shadow:none!important;backdrop-filter:none}
+  body:has(main#top) .console-sidebar-shell{padding:16px 12px;color:#dbe3ff}
+  body:has(main#top) .console-sidebar-header{border:0;padding:0 8px 6px;align-items:flex-start}
+  body:has(main#top) .console-sidebar-header::before{content:'';position:absolute;left:20px;top:16px;width:150px;height:60px;background:url(../assets/flowguard-logo-nobg.png) left center/contain no-repeat}
+  body:has(main#top) .console-sidebar-header>div{padding-top:68px}
+  body:has(main#top) .console-sidebar-header .eyebrow{display:none}
+  body:has(main#top) .console-sidebar-header h2{margin:0;font:600 .62rem var(--fg-body);letter-spacing:.08em;text-transform:uppercase;color:#aebbe8}
+  body:has(main#top) .console-icon-button{background:rgba(255,255,255,.12);border-color:transparent;color:#fff;box-shadow:none}
+  body:has(main#top) .console-tab{color:#dbe3ff;font-weight:500;font-size:.8rem;min-height:40px;border-radius:10px}
+  body:has(main#top) .console-tab:hover{background:rgba(255,255,255,.09);border-color:transparent}
+  body:has(main#top) .console-tab.active{background:var(--fig-pill);color:#fff;box-shadow:0 6px 16px rgba(30,60,200,.35)}
+  body:has(main#top) .console-tab-icon{color:#aebbe8}
+  body:has(main#top) .console-sidebar-foot{color:#c9d3fb;border-top:1px solid rgba(255,255,255,.14);padding-top:10px}
+}
+
+/* Pop-ups must stay easy to read: nearly solid glass */
+.console-detail-card,.modal-content{background:rgba(255,255,255,.94)!important}
+html[data-bs-theme=dark] .console-detail-card,html[data-bs-theme=dark] .modal-content{background:rgba(16,26,66,.96)!important}
+
+/* Meet the Team inside the guest pop-up */
+.console-pane .team-grid{grid-template-columns:repeat(2,1fr);gap:12px;margin-top:10px}
+.console-pane .team-card{padding:18px 10px}
+.console-pane .team-avatar{width:60px;height:60px;font-size:1.4rem}
+.console-pane .team-card h3{font-size:1rem}
+.console-pane .team-name{font-size:.68rem}
+
+/* Meet the Team is a link in the guest sidebar */
+a.console-tab{text-decoration:none}
+
+/* Guest map = same 3-sensor map as admin (Pipe A, Pipe B, Main pipe). Old 4-pipe drawing, 3D view and legend are hidden. */
+body.guest-3pipe #pipe3dUnavailable,body.guest-3pipe #pipeSvgFallback,body.guest-3pipe .map-legend{display:none!important}
+body.guest-3pipe #drainMap{display:flex;flex-direction:column;min-height:0;background:#0a1a52!important}
+body.guest-3pipe #drainMap .cc-map{flex:1 1 auto;min-height:420px;background:transparent;display:flex}
+body.guest-3pipe .hero-map-card>.card-header{position:relative!important;left:auto!important;right:auto!important;top:auto!important;max-width:none!important}
+body.guest-3pipe .map-demo-badge{display:none!important}
+body.guest-3pipe #drainMap .cc-map{background:#20211e}
+
+/* The signed-in banner must not cover pop-ups */
+body.modal-open .fg-public-bar{display:none!important}
+
+@media (min-width:992px){
+  body:has(main#top) .console-sidebar-header h2{font-weight:700;color:#aebbe8;font-size:.7rem;letter-spacing:.04em}
+  body:has(main#top) .console-tab{font-weight:400;font-size:.92rem;color:#dfe6ff;min-height:44px;gap:14px;padding-left:14px}
+  body:has(main#top) .console-tab-icon{color:#dfe6ff;font-size:1.08rem;opacity:.92;background:transparent!important;border:0!important;box-shadow:none!important}
+  body:has(main#top) .console-tab.active{font-weight:600}
+}
+
+/* ---- Glass pop-ups (CL-011) ---- */
+.modal-backdrop.show{opacity:1!important;background:rgba(18,30,80,.28)!important;backdrop-filter:blur(7px) saturate(120%);-webkit-backdrop-filter:blur(7px) saturate(120%)}
+.modal-content{background:linear-gradient(135deg,rgba(255,255,255,.86),rgba(255,255,255,.66))!important;backdrop-filter:blur(26px) saturate(180%)!important;-webkit-backdrop-filter:blur(26px) saturate(180%)!important;border:1px solid rgba(255,255,255,.85)!important;border-radius:24px!important;box-shadow:0 26px 70px rgba(20,35,100,.3),inset 0 1px 0 rgba(255,255,255,.95)!important}
+.modal-header,.modal-footer{background:transparent!important;border-color:rgba(255,255,255,.55)!important}
+.modal-content .critical-drain-row,.modal-content .critical-contacts a,.modal-content .console-contact-link,.modal-content .list-group-item,.modal-content .console-detail-card,.modal-content .detail-card,.modal-content .card{background:rgba(255,255,255,.5)!important;backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.75)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
+html[data-bs-theme=dark] .modal-backdrop.show{background:rgba(4,8,28,.5)!important}
+html[data-bs-theme=dark] .modal-content{background:linear-gradient(135deg,rgba(32,48,110,.72),rgba(18,28,76,.55))!important;border-color:rgba(160,180,255,.28)!important;box-shadow:0 26px 70px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.12)!important}
+html[data-bs-theme=dark] .modal-content .critical-drain-row,html[data-bs-theme=dark] .modal-content .critical-contacts a,html[data-bs-theme=dark] .modal-content .console-contact-link,html[data-bs-theme=dark] .modal-content .list-group-item,html[data-bs-theme=dark] .modal-content .card{background:rgba(255,255,255,.07)!important;border-color:rgba(160,180,255,.2)!important}
+.console-detail-card{background:linear-gradient(135deg,rgba(255,255,255,.86),rgba(255,255,255,.66))!important;backdrop-filter:blur(26px) saturate(180%)!important;-webkit-backdrop-filter:blur(26px) saturate(180%)!important;border:1px solid rgba(255,255,255,.85)!important;border-radius:24px!important;box-shadow:0 26px 70px rgba(20,35,100,.3),inset 0 1px 0 rgba(255,255,255,.95)!important}
+.console-detail-card .console-contact-link,.console-detail-card .list-group-item,.console-detail-card .drain-row,.console-detail-card>div>div{background:transparent}
+html[data-bs-theme=dark] .console-detail-card{background:linear-gradient(135deg,rgba(32,48,110,.72),rgba(18,28,76,.55))!important;border-color:rgba(160,180,255,.28)!important}
+
+/* ---- Critical drain alert popup: no icon, emphasized heading (CL-011) ---- */
+#criticalModal .critical-symbol{display:none!important}
+#criticalModal .modal-header{padding-top:26px}
+#criticalKicker{display:inline-block;font-size:1.05rem!important;font-weight:800!important;letter-spacing:.14em!important;color:#b3182b!important;background:rgba(220,53,69,.14);border:1px solid rgba(220,53,69,.35);border-radius:999px;padding:7px 18px;margin-bottom:12px;box-shadow:0 4px 14px rgba(220,53,69,.18)}
+#criticalTitle{font-size:1.5rem;font-weight:800;line-height:1.25;color:#7a0f1d}
+html[data-bs-theme=dark] #criticalKicker{color:#ffb3bd!important;background:rgba(220,53,69,.25);border-color:rgba(255,120,135,.5)}
+html[data-bs-theme=dark] #criticalTitle{color:#ffd9de}
+#criticalTitle .ev-sub{display:block;font-size:.95rem;font-weight:600;color:#7a0f1d;letter-spacing:.02em;margin-bottom:2px}
+#criticalTitle .ev-main{display:block;font-size:2.15rem;font-weight:900;line-height:1.05;text-transform:uppercase;letter-spacing:.01em;color:#c1121f;text-shadow:0 2px 14px rgba(220,53,69,.25)}
+html[data-bs-theme=dark] #criticalTitle .ev-sub{color:#ffd9de}html[data-bs-theme=dark] #criticalTitle .ev-main{color:#ff6b7d}
+#criticalKicker{display:none!important}
+.auth-card .btn-primary{border-radius:14px;padding:.7rem;background:linear-gradient(135deg,#4468e0,#2f4fb0);box-shadow:0 10px 22px rgba(47,79,176,.32),inset 0 1px 0 rgba(255,255,255,.28)}
+
+/* Dark mode + Login pills: bottom-left of the sidebar (guest dashboard) or a bottom-left dock (login / register / confirm) */
+.side-actions{margin-top:auto;display:flex;flex-direction:column;gap:8px;padding:0 14px 10px}
+.side-pill{display:flex;align-items:center;gap:9px;border:1px solid rgba(255,255,255,.4);border-radius:12px;padding:11px 14px;color:#fff;font:inherit;font-size:.82rem;font-weight:500;background:rgba(255,255,255,.04);text-decoration:none;text-align:left;cursor:pointer;transition:background .25s}
+.side-pill:hover{background:rgba(255,255,255,.12);color:#fff}
+.side-actions+.console-sidebar-foot{margin-top:0}
+.auth-dock{position:fixed;left:16px;bottom:16px;z-index:50;display:flex;gap:8px}
+.auth-dock .side-pill{background:rgba(19,40,95,.82);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 8px 24px rgba(11,23,64,.25)}
+@media(max-width:575.98px){.auth-dock{left:10px;bottom:10px}}
+
+/* Camouflaged footer links: plain text in the same Plus Jakarta Sans as the sidebar menu (no pill, no border) */
+.side-pill,.side-theme-btn,.admin-side-foot a{display:flex;align-items:center;gap:14px;border:0!important;border-radius:10px;background:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;padding:10px 14px;font-family:inherit;font-weight:400;font-size:.92rem;color:#dfe6ff;text-decoration:none;width:100%;text-align:left}
+.side-pill:hover,.side-theme-btn:hover,.admin-side-foot a:hover{background:rgba(255,255,255,.08)!important;color:#fff}
+.side-pill i,.side-theme-btn i,.admin-side-foot a i{font-size:1.05rem;width:20px;text-align:center;opacity:.9}
+.side-actions,.admin-side-foot{gap:2px}
+.side-actions{padding:0 10px 8px}
+.auth-dock{gap:4px}
+.auth-dock .side-pill{width:auto;color:var(--text,#33415c);padding:8px 12px;font-weight:500;font-size:.85rem}
+.auth-dock .side-pill:hover{color:var(--heading,#13285f);background:rgba(19,40,95,.07)!important}
+[data-bs-theme=dark] .auth-dock .side-pill{color:#dfe6ff}
+[data-bs-theme=dark] .auth-dock .side-pill:hover{color:#fff;background:rgba(255,255,255,.08)!important}
