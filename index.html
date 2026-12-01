@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en" data-bs-theme="light">
-<head><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<head><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#13285f"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="FlowGuard"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="FlowGuard public drainage monitoring and flood-risk awareness dashboard.">
   <title>FlowGuard · Drainage monitoring</title>
@@ -111,4 +111,4 @@
 <script src="js/intro.js"></script>
   <script src="js/streets.js"></script>
 <script src="js/fx.js" defer></script>
-</body></html>
+<script>if("serviceWorker"in navigator)addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})</script></body></html>

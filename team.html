@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en" data-bs-theme="light">
-<head><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<head><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#13285f"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="FlowGuard"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Meet the Team · FlowGuard</title>
@@ -48,5 +48,5 @@
     t.onclick=function(){var n=document.documentElement.dataset.bsTheme==='dark'?'light':'dark';try{localStorage.setItem(k,n);}catch(e){}ap(n);};})();
   </script>
   <script src="js/fx.js" defer></script>
-</body>
+<script>if("serviceWorker"in navigator)addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})</script></body>
 </html>
