@@ -47,6 +47,7 @@
     var v='light';try{v=localStorage.getItem(k)||'light';}catch(e){}ap(v);
     t.onclick=function(){var n=document.documentElement.dataset.bsTheme==='dark'?'light':'dark';try{localStorage.setItem(k,n);}catch(e){}ap(n);};})();
   </script>
-  <script src="js/fx.js" defer></script>
+  <script src="js/mobile-nav.js" defer></script>
+<script src="js/fx.js" defer></script>
 <script>if("serviceWorker"in navigator)addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})</script></body>
 </html>

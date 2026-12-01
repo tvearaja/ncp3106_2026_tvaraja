@@ -294,3 +294,36 @@ td .btn+.btn,td form+.btn,td .btn+form{margin-left:6px}
 .fg-pending-empty i{font-size:1.4rem;color:#2eae73}
 .fg-modal-foot{padding:12px 22px 18px;display:flex;justify-content:flex-end}
 @media(max-width:520px){.fg-pending-row{flex-wrap:wrap}.fg-pending-act{width:100%}.fg-pending-act .btn{flex:1}}
+
+
+/* ===== Phone layout (under 992px): top bar with a hamburger, sidebar becomes a slide-out drawer ===== */
+.mnav-btn,.mnav-overlay{display:none}
+@media(max-width:991.98px){
+  .mnav-btn{display:inline-grid;place-items:center;width:42px;height:42px;margin-right:10px;border:0;border-radius:12px;background:rgba(255,255,255,.14);color:#fff;font-size:1.5rem;cursor:pointer;flex:0 0 auto}
+  .mnav-btn:active{background:rgba(255,255,255,.26)}
+  .mnav-overlay{display:block;position:fixed;inset:0;z-index:1550;background:rgba(11,23,64,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .25s}
+  body.menu-open{overflow:hidden}
+  body.menu-open .mnav-overlay{opacity:1;pointer-events:auto}
+  .app-navbar .container-fluid,.admin-topbar .container-fluid{display:flex;align-items:center;flex-wrap:nowrap;padding:8px 12px!important}
+  .app-navbar .flowguard-brand img{height:38px;width:auto}
+  .admin-greeting,.workspace-brand-label{display:none!important}
+  #signOut{font-size:0;padding:0;width:42px;height:42px;display:inline-grid;place-items:center}
+  #signOut i{font-size:1.1rem;margin:0!important}
+  .admin-topbar .nav-actions .btn,.admin-topbar .nav-actions .btn-icon{height:42px}
+
+  .admin-sidebar,.mnav-drawer{position:fixed!important;top:0;left:0;bottom:0;right:auto!important;width:min(84vw,310px)!important;max-width:none;height:100%!important;z-index:1600;margin:0!important;border-radius:0!important;overflow-y:auto;z-index:1600!important;transform:translateX(-105%);transition:transform .28s ease;box-shadow:12px 0 40px rgba(0,0,0,.35);padding:18px 14px calc(14px + env(safe-area-inset-bottom))!important;display:flex!important;flex-direction:column}
+  body.menu-open .admin-sidebar,body.menu-open .mnav-drawer{transform:none}
+  .admin-sidebar .admin-nav{flex-direction:column;flex-wrap:nowrap;overflow:visible;flex:1 0 auto}
+  .admin-sidebar .admin-nav-group{flex-direction:column;flex-wrap:nowrap;margin:0}
+  .admin-sidebar .admin-nav-link{width:100%;white-space:normal;padding:12px 14px;font-size:.98rem}
+  .admin-sidebar .admin-nav-label{display:block}
+  .admin-sidebar .admin-side-head{display:block}
+  .admin-sidebar .admin-side-foot{display:flex}
+  .admin-shell{padding:0!important}
+  .admin-main{padding:14px 12px 28px}
+}
+@media(max-width:991.98px){
+  .admin-topbar .flowguard-brand{display:block!important;margin-right:auto}
+  .admin-topbar .flowguard-brand img{height:36px;width:auto}
+  body.auth-page{padding-bottom:64px}
+}
